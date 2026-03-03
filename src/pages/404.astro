@@ -1,0 +1,57 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+---
+
+<BaseLayout
+  title="ページが見つかりません"
+  description="お探しのページは見つかりませんでした。"
+>
+  <section class="py-32 sm:py-40 lg:py-52">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+      <p class="text-8xl sm:text-9xl font-serif font-bold text-ink/5 select-none" aria-hidden="true">
+        404
+      </p>
+      <h1 class="mt-4 font-serif text-2xl sm:text-3xl font-bold text-ink">
+        ページが見つかりませんでした
+      </h1>
+      <p class="mt-4 text-ink-light max-w-md mx-auto">
+        お探しのページは移動または削除された可能性があります。URLが正しいかご確認ください。
+      </p>
+      <div class="mt-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <a
+          href="/"
+          class="inline-flex items-center px-8 py-3 text-base font-medium text-paper bg-ink rounded-lg hover:bg-ink-light transition-colors"
+        >
+          ホームに戻る
+        </a>
+        <a
+          href="/contact"
+          class="inline-flex items-center px-8 py-3 text-base font-medium text-ink border border-ink/20 rounded-lg hover:bg-ink/5 transition-colors"
+        >
+          お問い合わせ
+        </a>
+      </div>
+
+      {/* Quick Navigation */}
+      <nav class="mt-16 max-w-md mx-auto" aria-label="主要ページへのリンク">
+        <p class="text-sm font-medium text-ink-light mb-4">主要ページ</p>
+        <div class="flex flex-wrap items-center justify-center gap-3">
+          {[
+            { href: "/about", label: "About" },
+            { href: "/activities", label: "活動・実績" },
+            { href: "/blog", label: "ブログ" },
+            { href: "/events", label: "イベント" },
+            { href: "/join", label: "入部案内" },
+          ].map((link) => (
+            <a
+              href={link.href}
+              class="text-sm text-accent-text hover:text-accent underline underline-offset-2 transition-colors"
+            >
+              {link.label}
+            </a>
+          ))}
+        </div>
+      </nav>
+    </div>
+  </section>
+</BaseLayout>

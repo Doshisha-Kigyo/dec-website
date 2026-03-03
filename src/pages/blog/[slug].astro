@@ -1,0 +1,119 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../components/common/Breadcrumbs.astro";
+import JsonLd from "../../components/common/JsonLd.astro";
+import SafeHTML from "../../components/common/SafeHTML.astro";
+import { articleSchema } from "../../lib/structured-data";
+import {
+  getAllPublishedSlugs,
+  getArticleBySlug,
+} from "../../lib/firestore";
+import { formatDateJa, formatISODate } from "../../lib/date";
+
+export async function getStaticPaths() {
+  const slugs = await getAllPublishedSlugs();
+  return slugs.map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const article = await getArticleBySlug(slug!);
+
+if (!article) {
+  return Astro.redirect("/404");
+}
+
+const publishedIso = article.publishedAt
+  ? formatISODate(article.publishedAt)
+  : "";
+const updatedIso = formatISODate(article.updatedAt);
+---
+
+<BaseLayout
+  title={article.title}
+  description={article.excerpt}
+  image={article.coverImage || undefined}
+  type="article"
+>
+  <JsonLd
+    data={articleSchema({
+      title: article.title,
+      excerpt: article.excerpt,
+      coverImage: article.coverImage || undefined,
+      authorName: article.authorName,
+      publishedAt: publishedIso,
+      updatedAt: updatedIso,
+      slug: article.slug,
+    })}
+  />
+
+  <article class="pt-24 pb-20">
+    <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+      {/* Breadcrumbs */}
+      <Breadcrumbs
+        items={[
+          { label: "ホーム", href: "/" },
+          { label: "ブログ", href: "/blog" },
+          { label: article.title },
+        ]}
+      />
+
+      {/* Article Header */}
+      <header class="mt-8">
+        {article.tags.length > 0 && (
+          <div class="flex flex-wrap gap-1.5 mb-4">
+            {article.tags.map((tag) => (
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-ink/5 text-ink-light">
+                {tag}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <h1 class="font-serif text-3xl sm:text-4xl font-bold text-ink leading-tight">
+          {article.title}
+        </h1>
+
+        <div class="mt-6 flex items-center gap-4 text-sm text-ink-light">
+          <span>{article.authorName}</span>
+          {article.publishedAt && (
+            <>
+              <span aria-hidden="true">&middot;</span>
+              <time datetime={publishedIso}>
+                {formatDateJa(article.publishedAt)}
+              </time>
+            </>
+          )}
+        </div>
+      </header>
+
+      {/* Cover Image */}
+      {article.coverImage && (
+        <div class="mt-8 aspect-[16/9] overflow-hidden rounded-xl bg-paper-warm">
+          <img
+            src={article.coverImage}
+            alt={article.title}
+            class="w-full h-full object-cover"
+          />
+        </div>
+      )}
+
+      {/* Article Content */}
+      <div class="mt-10">
+        <SafeHTML html={article.content} class="mx-auto" />
+      </div>
+
+      {/* Footer */}
+      <footer class="mt-16 pt-8 border-t border-ink/10">
+        <a
+          href="/blog"
+          class="inline-flex items-center gap-2 text-sm font-medium text-accent-text hover:text-accent transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          ブログ一覧に戻る
+        </a>
+      </footer>
+    </div>
+  </article>
+</BaseLayout>

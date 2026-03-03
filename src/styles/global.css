@@ -1,0 +1,138 @@
+@import "tailwindcss";
+
+@import "@fontsource-variable/noto-sans-jp";
+@import "@fontsource-variable/noto-serif-jp";
+@import "./animations.css";
+
+/* ========================================
+   Design Tokens
+   ======================================== */
+
+@theme {
+  /* --- Colors --- */
+  --color-ink: #2d3047;
+  --color-ink-light: #4a4e69;
+  --color-accent: #c1666b;
+  --color-accent-text: #a14448;
+  --color-sage: #748067;
+  --color-sage-text: #566049;
+  --color-gold: #d4a843;
+  --color-gold-text: #8a6d1b;
+  --color-blue-muted: #5c7fa8;
+  --color-blue-muted-text: #3d6590;
+  --color-paper: #faf8f5;
+  --color-paper-warm: #f5f0e8;
+
+  /* --- Font Families --- */
+  --font-serif: "Noto Serif JP Variable", "Noto Serif JP", serif;
+  --font-sans: "Noto Sans JP Variable", "Noto Sans JP", sans-serif;
+}
+
+/* ========================================
+   Base Styles
+   ======================================== */
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+body {
+  font-family: var(--font-sans);
+  color: var(--color-ink);
+  background-color: var(--color-paper);
+  line-height: 1.8;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ========================================
+   Skip to Content
+   ======================================== */
+
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 1rem;
+  z-index: 9999;
+  padding: 0.75rem 1.5rem;
+  background-color: var(--color-ink);
+  color: var(--color-paper);
+  font-weight: 600;
+  border-radius: 0 0 0.5rem 0.5rem;
+  text-decoration: none;
+  transition: top 0.2s ease;
+}
+
+.skip-link:focus {
+  top: 0;
+}
+
+/* ========================================
+   Focus Visible
+   ======================================== */
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ========================================
+   Glass Morphism Utilities
+   ======================================== */
+
+.glass {
+  background-color: color-mix(in srgb, var(--color-paper) 80%, transparent);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.glass-warm {
+  background-color: color-mix(
+    in srgb,
+    var(--color-paper-warm) 80%,
+    transparent
+  );
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-warm {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .glass {
+    background-color: var(--color-paper);
+  }
+
+  .glass-warm {
+    background-color: var(--color-paper-warm);
+  }
+}
+
+/* ========================================
+   Selection
+   ======================================== */
+
+::selection {
+  background-color: color-mix(in srgb, var(--color-accent) 20%, transparent);
+  color: var(--color-ink);
+}

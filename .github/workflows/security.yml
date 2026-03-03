@@ -1,0 +1,170 @@
+#==============================================================================
+# Security-Focused Workflow
+#
+# Purpose: Scheduled security scans + SARIF reporting
+# Schedule: Daily at 3:00 AM JST (18:00 UTC)
+#
+# Part of: Universal Quality Automation System
+#==============================================================================
+name: Security
+
+on:
+  schedule:
+    - cron: "0 18 * * *" # 3:00 AM JST (18:00 UTC)
+  workflow_dispatch:
+  pull_request:
+    branches: [main, develop]
+
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: read
+
+jobs:
+  #============================================================================
+  # Dependency Review (PR only)
+  #============================================================================
+  dependency-review:
+    name: "📋 Dependency Review"
+    runs-on: ubuntu-latest
+    if: github.event_name == 'pull_request'
+    steps:
+      - name: Checkout
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+
+      - name: Dependency Review
+        uses: actions/dependency-review-action@3c4e3dcb1aa7874d2c16be7d79418e9b7efd6261 # v4
+        with:
+          fail-on-severity: high
+          deny-licenses: GPL-3.0, AGPL-3.0
+
+  #============================================================================
+  # CodeQL Analysis
+  #============================================================================
+  codeql:
+    name: "🔬 CodeQL (${{ matrix.language }})"
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        language: [javascript, typescript, go, python]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+
+      - name: Initialize CodeQL
+        uses: github/codeql-action/init@439137e1b50c27ba9e2f9befc93e43091b449c34 # v3
+        with:
+          languages: ${{ matrix.language }}
+          queries: security-and-quality
+
+      - name: Autobuild
+        uses: github/codeql-action/autobuild@439137e1b50c27ba9e2f9befc93e43091b449c34 # v3
+
+      - name: Perform CodeQL Analysis
+        uses: github/codeql-action/analyze@439137e1b50c27ba9e2f9befc93e43091b449c34 # v3
+        with:
+          category: "/language:${{ matrix.language }}"
+
+  #============================================================================
+  # SAST with Semgrep
+  #============================================================================
+  semgrep:
+    name: "🔍 Semgrep SAST"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+
+      - name: Run Semgrep
+        uses: returntocorp/semgrep-action@713efdd345f3035192eaa63f56867b88e63e4e5d # v1
+        with:
+          config: >-
+            p/default
+            p/security-audit
+            p/secrets
+            p/owasp-top-ten
+
+  #============================================================================
+  # Container Scanning (if Dockerfile exists)
+  #============================================================================
+  container-scan:
+    name: "🐳 Container Scan"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+
+      - name: Check for Dockerfile
+        id: dockerfile
+        run: |
+          if [[ -f Dockerfile ]]; then
+            echo "exists=true" >> $GITHUB_OUTPUT
+          else
+            echo "exists=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Build image for scanning
+        if: steps.dockerfile.outputs.exists == 'true'
+        run: docker build -t scan-target:latest .
+
+      - name: Run Trivy vulnerability scanner
+        if: steps.dockerfile.outputs.exists == 'true'
+        uses: aquasecurity/trivy-action@062f2592684a31eb3aa050cc61e7ca1451cecd3d # v0.18.0
+        with:
+          image-ref: scan-target:latest
+          format: sarif
+          output: trivy-container.sarif
+          severity: CRITICAL,HIGH
+
+      - name: Upload Trivy scan results
+        if: steps.dockerfile.outputs.exists == 'true'
+        uses: github/codeql-action/upload-sarif@439137e1b50c27ba9e2f9befc93e43091b449c34 # v3
+        with:
+          sarif_file: trivy-container.sarif
+          category: trivy-container
+
+  #============================================================================
+  # License Compliance
+  #============================================================================
+  license-check:
+    name: "📄 License Check"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@b4ffde65f46336ab88eb53be808477a3936bae11 # v4.1.1
+
+      - name: Check Node.js licenses
+        if: hashFiles('package.json') != ''
+        run: |
+          npm ci
+          npx license-checker --onlyAllow 'MIT;Apache-2.0;BSD-2-Clause;BSD-3-Clause;ISC;CC0-1.0;Unlicense;0BSD' || true
+
+      - name: Check Python licenses
+        if: hashFiles('requirements.txt', 'pyproject.toml') != ''
+        run: |
+          pip install pip-licenses
+          pip-licenses --allow-only='MIT;Apache Software License;BSD License;ISC License' || true
+
+  #============================================================================
+  # Security Summary
+  #============================================================================
+  summary:
+    name: "📊 Security Summary"
+    needs: [dependency-review, codeql, semgrep, container-scan, license-check]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Generate Summary
+        run: |
+          echo "### 🔒 Security Scan Summary" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "| Scan | Result |" >> $GITHUB_STEP_SUMMARY
+          echo "|------|--------|" >> $GITHUB_STEP_SUMMARY
+          echo "| Dependency Review | ${{ needs.dependency-review.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| CodeQL | ${{ needs.codeql.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Semgrep | ${{ needs.semgrep.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| Container Scan | ${{ needs.container-scan.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "| License Check | ${{ needs.license-check.result }} |" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "View detailed results in the Security tab." >> $GITHUB_STEP_SUMMARY

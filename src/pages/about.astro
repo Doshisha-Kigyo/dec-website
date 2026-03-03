@@ -1,0 +1,172 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/common/Breadcrumbs.astro";
+import JsonLd from "../components/common/JsonLd.astro";
+import { organizationSchema } from "../lib/structured-data";
+
+const timeline = [
+  { year: "2020", title: "創部", description: "同志社大学公認サークルとして設立。初年度は10名のメンバーでスタート。" },
+  { year: "2021", title: "初のビジネスコンテスト出場", description: "メンバーが外部のビジネスプランコンテストに初出場。学内での認知度が向上。" },
+  { year: "2022", title: "企業連携開始", description: "地元企業やスタートアップとの連携プログラムを開始。メンター制度を導入。" },
+  { year: "2023", title: "メンバー50名突破", description: "活動の幅が広がり、複数のプロジェクトチームが並行して活動するようになる。" },
+  { year: "2024", title: "全国大会出場", description: "メンバーが全国規模のビジネスコンテストで入賞を果たす。" },
+  { year: "2025", title: "起業家輩出", description: "在学中に法人設立するメンバーが複数誕生。OB/OGネットワークも拡大。" },
+];
+
+const orgStructure = [
+  { name: "代表", description: "部全体の統括・対外的な代表を務める" },
+  { name: "副代表", description: "代表の補佐・内部運営の取りまとめ" },
+  { name: "企画局", description: "イベント企画・ビジネスコンテストの運営" },
+  { name: "広報局", description: "SNS運営・メディア対応・部員募集" },
+  { name: "渉外局", description: "企業・団体との連携・協賛営業" },
+  { name: "会計", description: "予算管理・収支報告" },
+];
+---
+
+<BaseLayout
+  title="About"
+  description="同志社起業部（DEC）の理念・沿革・組織図。起業を志す学生たちが集うコミュニティの全体像をご紹介します。"
+>
+  <JsonLd data={organizationSchema()} />
+
+  {/* ─── Header ──────────────────────────────────────────────── */}
+  <section class="pt-24 pb-12">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <Breadcrumbs items={[{ label: "ホーム", href: "/" }, { label: "About" }]} />
+      <h1 class="mt-6 font-serif text-3xl sm:text-4xl font-bold text-ink">
+        About
+      </h1>
+      <p class="mt-4 text-lg text-ink-light max-w-2xl">
+        同志社起業部の理念・沿革・組織についてご紹介します。
+      </p>
+    </div>
+  </section>
+
+  {/* ─── Mission & Vision ────────────────────────────────────── */}
+  <section class="py-20 bg-paper-warm">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-16">
+        <div>
+          <div class="inline-flex items-center gap-2 text-sm font-medium text-accent-text tracking-wide uppercase">
+            <span class="w-8 h-px bg-accent"></span>
+            Mission
+          </div>
+          <h2 class="mt-4 font-serif text-2xl sm:text-3xl font-bold text-ink">
+            理念
+          </h2>
+          <p class="mt-6 text-ink-light leading-relaxed text-lg">
+            起業を通じて社会に価値を提供できる人材を育成すること。
+          </p>
+          <p class="mt-4 text-ink-light leading-relaxed">
+            同志社大学の建学の精神「良心教育」に基づき、良心に従い行動できるアントレプレナーを輩出します。ビジネスの知識やスキルだけでなく、社会課題への意識と倫理観を併せ持つ起業家の育成を目指しています。
+          </p>
+        </div>
+        <div>
+          <div class="inline-flex items-center gap-2 text-sm font-medium text-sage-text tracking-wide uppercase">
+            <span class="w-8 h-px bg-sage"></span>
+            Vision
+          </div>
+          <h2 class="mt-4 font-serif text-2xl sm:text-3xl font-bold text-ink">
+            ビジョン
+          </h2>
+          <p class="mt-6 text-ink-light leading-relaxed text-lg">
+            関西No.1の起業サークルとして、学生起業のエコシステムを創る。
+          </p>
+          <p class="mt-4 text-ink-light leading-relaxed">
+            学生が安心してアイデアを試せる環境を整備し、在学中の起業はもちろん、卒業後のキャリアにおいても起業家精神を発揮できるコミュニティを目指しています。OB/OGとの繋がりを活かした長期的な支援体制を構築します。
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* ─── History Timeline ────────────────────────────────────── */}
+  <section class="py-20">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="text-center">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">沿革</h2>
+        <p class="mt-4 text-ink-light max-w-xl mx-auto">
+          同志社起業部のこれまでの歩みをご紹介します。
+        </p>
+      </div>
+
+      <div class="mt-16 relative">
+        {/* Vertical line */}
+        <div class="absolute left-4 sm:left-1/2 top-0 bottom-0 w-px bg-ink/10 sm:-translate-x-px" aria-hidden="true"></div>
+
+        <div class="space-y-12">
+          {timeline.map((item, index) => (
+            <div class:list={[
+              "relative flex items-start gap-6 sm:gap-0",
+              index % 2 === 0 ? "sm:flex-row" : "sm:flex-row-reverse",
+            ]}>
+              {/* Year marker */}
+              <div class="absolute left-4 sm:left-1/2 w-3 h-3 rounded-full bg-accent border-2 border-paper -translate-x-1.5 sm:-translate-x-1.5 mt-1.5 z-10" aria-hidden="true"></div>
+
+              {/* Content */}
+              <div class:list={[
+                "ml-12 sm:ml-0 sm:w-1/2",
+                index % 2 === 0 ? "sm:pr-12 sm:text-right" : "sm:pl-12",
+              ]}>
+                <span class="text-sm font-bold text-accent-text">{item.year}</span>
+                <h3 class="mt-1 font-serif text-lg font-semibold text-ink">
+                  {item.title}
+                </h3>
+                <p class="mt-2 text-sm text-ink-light leading-relaxed">
+                  {item.description}
+                </p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* ─── Organization Structure ──────────────────────────────── */}
+  <section class="py-20 bg-paper-warm">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="text-center">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">組織構成</h2>
+        <p class="mt-4 text-ink-light max-w-xl mx-auto">
+          同志社起業部の組織体制です。
+        </p>
+      </div>
+
+      <div class="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 max-w-4xl mx-auto">
+        {orgStructure.map((role) => (
+          <div class="rounded-xl bg-paper p-6 border border-ink/5 text-center">
+            <h3 class="font-serif text-lg font-semibold text-ink">{role.name}</h3>
+            <p class="mt-2 text-sm text-ink-light">{role.description}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* ─── CTA ─────────────────────────────────────────────────── */}
+  <section class="py-20">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+      <h2 class="font-serif text-2xl font-bold text-ink">
+        一緒に未来を創りませんか？
+      </h2>
+      <p class="mt-4 text-ink-light max-w-xl mx-auto">
+        起業に興味がある同志社大学の学生なら、誰でも歓迎です。
+      </p>
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <a
+          href="/join"
+          class="inline-flex items-center px-8 py-3 text-base font-medium text-paper bg-ink rounded-lg hover:bg-ink-light transition-colors"
+        >
+          入部案内を見る
+        </a>
+        <a
+          href="/members"
+          class="inline-flex items-center px-8 py-3 text-base font-medium text-ink border border-ink/20 rounded-lg hover:bg-ink/5 transition-colors"
+        >
+          メンバーを見る
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

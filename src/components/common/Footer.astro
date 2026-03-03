@@ -1,0 +1,89 @@
+---
+const siteLinks = [
+  { href: "/", label: "ホーム" },
+  { href: "/about", label: "About" },
+  { href: "/members", label: "メンバー" },
+  { href: "/join", label: "入部案内" },
+];
+
+const contentLinks = [
+  { href: "/activities", label: "活動・実績" },
+  { href: "/blog", label: "ブログ" },
+  { href: "/events", label: "イベント" },
+];
+
+const contactLinks = [
+  { href: "/partners", label: "協賛・パートナー" },
+  { href: "/contact", label: "お問い合わせ" },
+];
+---
+
+<footer class="border-t border-ink/5 bg-paper-warm">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-16">
+    <div class="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4">
+      {/* Brand */}
+      <div class="lg:col-span-1">
+        <a href="/" class="font-serif font-bold text-lg text-ink tracking-wide">
+          同志社起業部
+        </a>
+        <p class="mt-3 text-sm text-ink-light leading-relaxed">
+          Doshisha Entrepreneurship Club
+        </p>
+
+        {/* Social media links placeholder */}
+        <div class="mt-6 flex gap-4">
+          <span class="text-xs text-ink-light">SNS coming soon</span>
+        </div>
+      </div>
+
+      {/* Site */}
+      <nav aria-label="サイトリンク">
+        <h3 class="text-sm font-semibold text-ink tracking-wide">サイト</h3>
+        <ul class="mt-4 space-y-3">
+          {siteLinks.map((link) => (
+            <li>
+              <a href={link.href} class="text-sm text-ink-light hover:text-ink transition-colors">
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {/* Content */}
+      <nav aria-label="コンテンツリンク">
+        <h3 class="text-sm font-semibold text-ink tracking-wide">コンテンツ</h3>
+        <ul class="mt-4 space-y-3">
+          {contentLinks.map((link) => (
+            <li>
+              <a href={link.href} class="text-sm text-ink-light hover:text-ink transition-colors">
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+
+      {/* Contact */}
+      <nav aria-label="お問い合わせリンク">
+        <h3 class="text-sm font-semibold text-ink tracking-wide">お問い合わせ</h3>
+        <ul class="mt-4 space-y-3">
+          {contactLinks.map((link) => (
+            <li>
+              <a href={link.href} class="text-sm text-ink-light hover:text-ink transition-colors">
+                {link.label}
+              </a>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+
+    {/* Copyright */}
+    <div class="mt-12 pt-8 border-t border-ink/5">
+      <p class="text-sm text-ink-light text-center">
+        &copy; 2026 同志社起業部 (DEC)
+      </p>
+    </div>
+  </div>
+</footer>
