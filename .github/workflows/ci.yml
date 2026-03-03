@@ -107,7 +107,7 @@ jobs:
           category: trivy-fs
 
       - name: OSV-Scanner (Dependency Vulnerabilities)
-        uses: google/osv-scanner-action@2c222dbe8cbd6baffa4929823c8e5c3ab481d4d0 # v1
+        uses: google/osv-scanner-action@a30b4c310bacb7c0635e316e0720e23f0b791cf8 # v1
         continue-on-error: true # Warning only
 
       - name: Security Summary
