@@ -100,7 +100,7 @@ jobs:
           output: trivy-fs.sarif
 
       - name: Upload Trivy SARIF
-        uses: github/codeql-action/upload-sarif@439137e1b50c27ba9e2f9befc93e43091b449c34 # v3
+        uses: github/codeql-action/upload-sarif@c793b717bc78562f491db7b0e93a3a178b099162 # v3
         if: always()
         with:
           sarif_file: trivy-fs.sarif
