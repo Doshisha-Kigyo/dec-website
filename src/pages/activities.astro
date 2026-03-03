@@ -1,0 +1,207 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/common/Breadcrumbs.astro";
+
+const categories = [
+  {
+    title: "ビジネスコンテスト",
+    description:
+      "ビジネスプランの策定から発表まで、実践的なプロセスを体験。学内コンテストの開催に加え、外部の大会にも積極的に参加しています。過去には全国規模のコンテストで入賞実績もあります。",
+    color: "gold",
+    icon: "trophy",
+  },
+  {
+    title: "勉強会",
+    description:
+      "マーケティング、ファイナンス、リーンスタートアップ、プログラミングなど、起業に必要な知識を体系的に学ぶ勉強会を月2回程度開催。外部講師を招くこともあります。",
+    color: "sage",
+    icon: "book",
+  },
+  {
+    title: "ネットワーキング",
+    description:
+      "起業家・VC・企業の方々との交流イベントを定期的に開催。OB/OGネットワークも活用し、リアルなビジネスの現場を知る機会を提供しています。",
+    color: "blue-muted",
+    icon: "users",
+  },
+  {
+    title: "起業支援",
+    description:
+      "実際に起業を目指すメンバーに対して、ビジネスモデルの検証、MVP開発、法人設立のサポートを行っています。メンターとの個別相談も随時受付中。",
+    color: "accent",
+    icon: "rocket",
+  },
+];
+
+/* ── サンプルデータ: 実際の実績に置き換えてください ── */
+const achievements = [
+  {
+    year: "2024",
+    title: "全国ビジネスプランコンテスト 優秀賞（例）",
+    description: "メンバー3名のチームが全国200チーム以上の応募の中から優秀賞を受賞。",
+  },
+  {
+    year: "2024",
+    title: "学内ベンチャーアワード 最優秀賞（例）",
+    description: "同志社大学主催のベンチャーアワードにて、部員のプランが最優秀賞に選出。",
+  },
+  {
+    year: "2023",
+    title: "関西学生起業家コンテスト 入賞（例）",
+    description: "関西圏の大学が参加するコンテストにて、2チームが入賞を果たす。",
+  },
+  {
+    year: "2023",
+    title: "メンバー発の法人設立 2社（例）",
+    description: "在学中に起業したメンバーが2社を法人設立。いずれもEdTech・フードテック分野。",
+  },
+  {
+    year: "2022",
+    title: "企業連携プロジェクト開始（例）",
+    description: "地元企業3社との連携プロジェクトがスタート。実課題への取り組みを経験。",
+  },
+];
+---
+
+<BaseLayout
+  title="活動・実績"
+  description="同志社起業部の活動カテゴリと実績ショーケース。ビジネスプランコンテスト、勉強会、ネットワーキング、起業支援などの活動を紹介します。"
+>
+  {/* ─── Header ──────────────────────────────────────────────── */}
+  <section class="pt-24 pb-12">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <Breadcrumbs
+        items={[{ label: "ホーム", href: "/" }, { label: "活動・実績" }]}
+      />
+      <h1 class="mt-6 font-serif text-3xl sm:text-4xl font-bold text-ink">
+        活動・実績
+      </h1>
+      <p class="mt-4 text-lg text-ink-light max-w-2xl">
+        同志社起業部が取り組む活動カテゴリと、これまでの実績をご紹介します。
+      </p>
+    </div>
+  </section>
+
+  {/* ─── Activity Categories ─────────────────────────────────── */}
+  <section class="py-20 bg-paper-warm">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="text-center">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">
+          活動カテゴリ
+        </h2>
+        <p class="mt-4 text-ink-light max-w-xl mx-auto">
+          4つの柱を中心に、多様な活動を展開しています。
+        </p>
+      </div>
+
+      <div class="mt-16 grid grid-cols-1 sm:grid-cols-2 gap-8">
+        {categories.map((cat) => (
+          <div class="rounded-xl bg-paper p-8 border border-ink/5">
+            <div class="flex items-start gap-4">
+              <div class:list={[
+                "flex-shrink-0 w-12 h-12 rounded-lg flex items-center justify-center",
+                cat.color === "gold" && "bg-gold/10",
+                cat.color === "sage" && "bg-sage/10",
+                cat.color === "blue-muted" && "bg-blue-muted/10",
+                cat.color === "accent" && "bg-accent/10",
+              ]}>
+                {cat.icon === "trophy" && (
+                  <svg class="w-6 h-6 text-gold-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M8 21h8m-4-4v4m-4.5-8.5L5 9h1.5L8 3h8l1.5 6H19l-2.5 3.5M12 12.5a3.5 3.5 0 100-7 3.5 3.5 0 000 7z" />
+                  </svg>
+                )}
+                {cat.icon === "book" && (
+                  <svg class="w-6 h-6 text-sage-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+                  </svg>
+                )}
+                {cat.icon === "users" && (
+                  <svg class="w-6 h-6 text-blue-muted-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+                  </svg>
+                )}
+                {cat.icon === "rocket" && (
+                  <svg class="w-6 h-6 text-accent-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.59 14.37a6 6 0 01-5.84 7.38v-4.8m5.84-2.58a14.98 14.98 0 006.16-12.12A14.98 14.98 0 009.63 8.41m6 5.96a14.926 14.926 0 01-5.84 2.58m0 0a6 6 0 01-7.38-5.84h4.8" />
+                  </svg>
+                )}
+              </div>
+              <div>
+                <h3 class="font-serif text-xl font-semibold text-ink">
+                  {cat.title}
+                </h3>
+                <p class="mt-3 text-sm text-ink-light leading-relaxed">
+                  {cat.description}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* ─── Achievements Showcase ───────────────────────────────── */}
+  <section class="py-20">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="text-center">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">
+          実績ショーケース
+        </h2>
+        <p class="mt-4 text-ink-light max-w-xl mx-auto">
+          同志社起業部のこれまでの主な実績です。
+        </p>
+      </div>
+
+      <p class="mt-6 text-sm text-ink-light/60 italic text-center">
+        ※ 以下はサンプルデータです。実際の実績に置き換えてください。
+      </p>
+
+      <div class="mt-8 max-w-3xl mx-auto space-y-6">
+        {achievements.map((achievement) => (
+          <div class="rounded-xl bg-paper-warm p-6 border border-ink/5">
+            <div class="flex items-start gap-4">
+              <span class="flex-shrink-0 inline-flex items-center px-2.5 py-1 rounded-md bg-ink/5 text-xs font-bold text-ink">
+                {achievement.year}
+              </span>
+              <div>
+                <h3 class="font-serif text-base font-semibold text-ink">
+                  {achievement.title}
+                </h3>
+                <p class="mt-1 text-sm text-ink-light">
+                  {achievement.description}
+                </p>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  {/* ─── CTA ─────────────────────────────────────────────────── */}
+  <section class="py-20 bg-paper-warm">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+      <h2 class="font-serif text-2xl font-bold text-ink">
+        活動に参加しませんか？
+      </h2>
+      <p class="mt-4 text-ink-light max-w-xl mx-auto">
+        起業やビジネスに興味がある方なら、どなたでも歓迎です。
+      </p>
+      <div class="mt-8 flex flex-col sm:flex-row items-center justify-center gap-4">
+        <a
+          href="/join"
+          class="inline-flex items-center px-8 py-3 text-base font-medium text-paper bg-ink rounded-lg hover:bg-ink-light transition-colors"
+        >
+          入部案内を見る
+        </a>
+        <a
+          href="/events"
+          class="inline-flex items-center px-8 py-3 text-base font-medium text-ink border border-ink/20 rounded-lg hover:bg-ink/5 transition-colors"
+        >
+          イベントを見る
+        </a>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

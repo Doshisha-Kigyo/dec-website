@@ -1,0 +1,227 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ─── Helper Functions ─────────────────────────────────────────────
+
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && request.auth.token.role == 'admin';
+    }
+
+    function isEditor() {
+      return isAuthenticated()
+        && (request.auth.token.role == 'admin' || request.auth.token.role == 'editor');
+    }
+
+    function hasOnly(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    function isValidTimestamp(field) {
+      return request.resource.data[field] is timestamp;
+    }
+
+    // ─── Articles ─────────────────────────────────────────────────────
+
+    match /articles/{articleId} {
+      // Published articles are publicly readable
+      allow read: if resource.data.status == 'published';
+
+      // Authenticated editors can read all articles (including drafts)
+      allow read: if isEditor();
+
+      // Editors can create/update articles
+      allow create: if isEditor()
+        && hasOnly([
+          'title', 'slug', 'content', 'excerpt', 'coverImage',
+          'status', 'tags', 'authorId', 'authorName',
+          'publishedAt', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.slug is string
+        && request.resource.data.content is string
+        && request.resource.data.status in ['draft', 'published']
+        && request.resource.data.tags is list
+        && isValidTimestamp('createdAt')
+        && isValidTimestamp('updatedAt');
+
+      allow update: if isEditor()
+        && hasOnly([
+          'title', 'slug', 'content', 'excerpt', 'coverImage',
+          'status', 'tags', 'authorId', 'authorName',
+          'publishedAt', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.slug is string
+        && request.resource.data.content is string
+        && request.resource.data.status in ['draft', 'published']
+        && isValidTimestamp('updatedAt');
+
+      allow delete: if isAdmin();
+    }
+
+    // ─── Events ───────────────────────────────────────────────────────
+
+    match /events/{eventId} {
+      // Public events are publicly readable
+      allow read: if resource.data.isPublic == true;
+
+      // Editors can read all events
+      allow read: if isEditor();
+
+      allow create: if isEditor()
+        && hasOnly([
+          'title', 'slug', 'description', 'content', 'coverImage',
+          'date', 'endDate', 'location', 'isOnline',
+          'registrationUrl', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.slug is string
+        && request.resource.data.isPublic is bool
+        && isValidTimestamp('date')
+        && isValidTimestamp('createdAt')
+        && isValidTimestamp('updatedAt');
+
+      allow update: if isEditor()
+        && hasOnly([
+          'title', 'slug', 'description', 'content', 'coverImage',
+          'date', 'endDate', 'location', 'isOnline',
+          'registrationUrl', 'isPublic', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.title is string
+        && request.resource.data.slug is string
+        && isValidTimestamp('updatedAt');
+
+      allow delete: if isAdmin();
+    }
+
+    // ─── Members ──────────────────────────────────────────────────────
+
+    match /members/{memberId} {
+      // Public members are publicly readable
+      allow read: if resource.data.isPublic == true;
+
+      // Editors can read all members
+      allow read: if isEditor();
+
+      allow create: if isEditor()
+        && hasOnly([
+          'name', 'nameEn', 'type', 'role', 'department', 'year',
+          'bio', 'photoUrl', 'links', 'order', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.type in ['executive', 'active', 'obog']
+        && request.resource.data.year is int
+        && request.resource.data.order is int
+        && request.resource.data.isPublic is bool
+        && isValidTimestamp('createdAt')
+        && isValidTimestamp('updatedAt');
+
+      allow update: if isEditor()
+        && hasOnly([
+          'name', 'nameEn', 'type', 'role', 'department', 'year',
+          'bio', 'photoUrl', 'links', 'order', 'isPublic',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.name is string
+        && isValidTimestamp('updatedAt');
+
+      allow delete: if isAdmin();
+    }
+
+    // ─── Sponsors ─────────────────────────────────────────────────────
+
+    match /sponsors/{sponsorId} {
+      // Active sponsors are publicly readable
+      allow read: if resource.data.isActive == true;
+
+      // Editors can read all sponsors
+      allow read: if isEditor();
+
+      allow create: if isEditor()
+        && hasOnly([
+          'name', 'tier', 'logoUrl', 'websiteUrl', 'description',
+          'isActive', 'order', 'startDate', 'endDate',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.tier in ['platinum', 'gold', 'silver', 'bronze', 'partner']
+        && request.resource.data.isActive is bool
+        && request.resource.data.order is int
+        && isValidTimestamp('startDate')
+        && isValidTimestamp('createdAt')
+        && isValidTimestamp('updatedAt');
+
+      allow update: if isEditor()
+        && hasOnly([
+          'name', 'tier', 'logoUrl', 'websiteUrl', 'description',
+          'isActive', 'order', 'startDate', 'endDate',
+          'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.name is string
+        && isValidTimestamp('updatedAt');
+
+      allow delete: if isAdmin();
+    }
+
+    // ─── Users ────────────────────────────────────────────────────────
+
+    match /users/{userId} {
+      // Users can read their own document
+      allow read: if isAuthenticated() && request.auth.uid == userId;
+
+      // Admin can read all users
+      allow read: if isAdmin();
+
+      // Admin-only write access
+      allow create: if isAdmin()
+        && hasOnly([
+          'email', 'displayName', 'role', 'photoUrl',
+          'lastLoginAt', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.email is string
+        && request.resource.data.role in ['admin', 'editor']
+        && isValidTimestamp('createdAt')
+        && isValidTimestamp('updatedAt');
+
+      allow update: if isAdmin()
+        && hasOnly([
+          'email', 'displayName', 'role', 'photoUrl',
+          'lastLoginAt', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.role in ['admin', 'editor']
+        && isValidTimestamp('updatedAt');
+
+      // Users can update their own lastLoginAt
+      allow update: if isAuthenticated()
+        && request.auth.uid == userId
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['lastLoginAt'])
+        && isValidTimestamp('lastLoginAt');
+
+      allow delete: if isAdmin();
+    }
+
+    // ─── Site Settings ────────────────────────────────────────────────
+
+    match /settings/{settingId} {
+      // Settings are publicly readable
+      allow read: if true;
+
+      // Admin-only writes
+      allow write: if isAdmin()
+        && isValidTimestamp('updatedAt');
+    }
+
+    // ─── Deny all other access ────────────────────────────────────────
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

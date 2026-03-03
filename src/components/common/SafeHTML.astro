@@ -1,0 +1,14 @@
+---
+import { sanitizeHTML } from "../../lib/sanitize";
+import "../../styles/prose.css";
+
+interface Props {
+  html: string;
+  class?: string;
+}
+
+const { html, class: className } = Astro.props;
+const clean = sanitizeHTML(html);
+---
+
+<div class:list={["prose", className]} set:html={clean} />

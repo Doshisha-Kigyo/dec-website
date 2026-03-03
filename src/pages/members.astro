@@ -1,0 +1,161 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/common/Breadcrumbs.astro";
+import { getPublicMembers } from "../lib/firestore";
+import type { Member, MemberType } from "../types/index";
+
+const members = await getPublicMembers();
+
+const memberGroups: { type: MemberType; label: string; members: Member[] }[] = [
+  { type: "executive", label: "幹部", members: [] },
+  { type: "active", label: "現役部員", members: [] },
+  { type: "obog", label: "OB/OG", members: [] },
+];
+
+for (const member of members) {
+  const group = memberGroups.find((g) => g.type === member.memberType);
+  if (group) group.members.push(member);
+}
+
+// Filter out empty groups
+const activeGroups = memberGroups.filter((g) => g.members.length > 0);
+const hasMembers = members.length > 0;
+---
+
+<BaseLayout
+  title="メンバー"
+  description="同志社起業部のメンバー紹介。多様なバックグラウンドを持つ部員たちが、共に起業を目指しています。"
+>
+  {/* ─── Header ──────────────────────────────────────────────── */}
+  <section class="pt-24 pb-12">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <Breadcrumbs
+        items={[{ label: "ホーム", href: "/" }, { label: "メンバー" }]}
+      />
+      <h1 class="mt-6 font-serif text-3xl sm:text-4xl font-bold text-ink">
+        メンバー
+      </h1>
+      <p class="mt-4 text-lg text-ink-light max-w-2xl">
+        同志社起業部を支えるメンバーをご紹介します。
+      </p>
+    </div>
+  </section>
+
+  {/* ─── Member Groups ───────────────────────────────────────── */}
+  {hasMembers ? (
+    activeGroups.map((group) => (
+      <section class="py-16 even:bg-paper-warm">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 class="font-serif text-xl sm:text-2xl font-bold text-ink">
+            {group.label}
+          </h2>
+          <div class="mt-8 grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-6">
+            {group.members.map((member) => (
+              <div
+                class="rounded-xl bg-paper p-6 text-center border border-ink/5 hover:border-ink/10 transition-colors"
+                data-testid="member-card"
+              >
+                {member.photoUrl ? (
+                  <img
+                    src={member.photoUrl}
+                    alt={`${member.name}のプロフィール写真`}
+                    class="mx-auto w-20 h-20 rounded-full object-cover bg-paper-warm"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div class="mx-auto w-20 h-20 rounded-full bg-paper-warm flex items-center justify-center">
+                    <svg class="w-8 h-8 text-ink/20" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M15.75 6a3.75 3.75 0 11-7.5 0 3.75 3.75 0 017.5 0zM4.501 20.118a7.5 7.5 0 0114.998 0A17.933 17.933 0 0112 21.75c-2.676 0-5.216-.584-7.499-1.632z" />
+                    </svg>
+                  </div>
+                )}
+                <h3 class="mt-4 text-sm font-semibold text-ink">{member.name}</h3>
+                {member.role && (
+                  <p class="mt-1 text-xs text-accent-text font-medium">{member.role}</p>
+                )}
+                {member.department && (
+                  <p class="mt-1 text-xs text-ink-light">{member.department}</p>
+                )}
+                {member.bio && (
+                  <p class="mt-2 text-xs text-ink-light line-clamp-3">{member.bio}</p>
+                )}
+                {(member.socialLinks?.twitter || member.socialLinks?.github || member.socialLinks?.website) && (
+                  <div class="mt-3 flex items-center justify-center gap-2">
+                    {member.socialLinks.twitter && (
+                      <a
+                        href={member.socialLinks.twitter}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-ink-light hover:text-ink transition-colors"
+                        aria-label={`${member.name}のX (Twitter)`}
+                      >
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+                        </svg>
+                      </a>
+                    )}
+                    {member.socialLinks.github && (
+                      <a
+                        href={member.socialLinks.github}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-ink-light hover:text-ink transition-colors"
+                        aria-label={`${member.name}のGitHub`}
+                      >
+                        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+                          <path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.531 1.032 1.531 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0022 12.017C22 6.484 17.522 2 12 2z" />
+                        </svg>
+                      </a>
+                    )}
+                    {member.socialLinks.website && (
+                      <a
+                        href={member.socialLinks.website}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        class="text-ink-light hover:text-ink transition-colors"
+                        aria-label={`${member.name}のウェブサイト`}
+                      >
+                        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                          <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1" />
+                        </svg>
+                      </a>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    ))
+  ) : (
+    <section class="py-24 bg-paper-warm">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="rounded-xl border border-ink/5 bg-paper py-16 text-center">
+          <svg class="mx-auto w-12 h-12 text-ink/10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z" />
+          </svg>
+          <p class="mt-4 text-ink-light">メンバー情報は準備中です。</p>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {/* ─── CTA ─────────────────────────────────────────────────── */}
+  <section class="py-20">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+      <h2 class="font-serif text-2xl font-bold text-ink">
+        仲間になりませんか？
+      </h2>
+      <p class="mt-4 text-ink-light max-w-xl mx-auto">
+        同志社起業部では新しいメンバーを募集しています。
+      </p>
+      <a
+        href="/join"
+        class="mt-8 inline-flex items-center px-8 py-3 text-base font-medium text-paper bg-ink rounded-lg hover:bg-ink-light transition-colors"
+      >
+        入部案内を見る
+      </a>
+    </div>
+  </section>
+</BaseLayout>

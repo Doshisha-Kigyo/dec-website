@@ -1,0 +1,46 @@
+---
+import JsonLd from "./JsonLd.astro";
+import { breadcrumbSchema } from "../../lib/structured-data";
+
+interface Props {
+  items: Array<{ label: string; href?: string }>;
+}
+
+const { items } = Astro.props;
+
+const siteUrl = Astro.site?.href ?? "https://dec-web.vercel.app";
+
+const schemaItems = items.map((item) => ({
+  name: item.label,
+  url: item.href ? new URL(item.href, siteUrl).href : Astro.url.href,
+}));
+---
+
+<JsonLd data={breadcrumbSchema(schemaItems)} />
+
+<nav aria-label="パンくずリスト" class="text-sm text-ink-light">
+  <ol class="flex items-center gap-1 flex-wrap">
+    {items.map((item, index) => {
+      const isLast = index === items.length - 1;
+      return (
+        <li class="flex items-center gap-1">
+          {index > 0 && (
+            <span class="select-none" aria-hidden="true">/</span>
+          )}
+          {isLast || !item.href ? (
+            <span class="text-ink font-medium" aria-current="page">
+              {item.label}
+            </span>
+          ) : (
+            <a
+              href={item.href}
+              class="hover:text-ink transition-colors underline-offset-2 hover:underline"
+            >
+              {item.label}
+            </a>
+          )}
+        </li>
+      );
+    })}
+  </ol>
+</nav>

@@ -1,0 +1,68 @@
+---
+const navLinks = [
+  { href: "/", label: "ホーム" },
+  { href: "/about", label: "About" },
+  { href: "/activities", label: "活動・実績" },
+  { href: "/members", label: "メンバー" },
+  { href: "/blog", label: "ブログ" },
+  { href: "/events", label: "イベント" },
+  { href: "/join", label: "入部案内" },
+];
+
+const currentPath = Astro.url.pathname;
+---
+
+<header class="glass fixed top-0 left-0 right-0 z-50 border-b border-ink/5">
+  <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <div class="flex h-16 items-center justify-between">
+      {/* Logo */}
+      <a href="/" class="flex items-center gap-2 text-ink font-serif font-bold text-lg tracking-wide">
+        同志社起業部
+      </a>
+
+      {/* Desktop Navigation */}
+      <nav class="hidden lg:flex items-center gap-1" aria-label="メインナビゲーション">
+        {navLinks.map((link) => {
+          const isActive = currentPath === link.href || (link.href !== "/" && currentPath.startsWith(link.href));
+          return (
+            <a
+              href={link.href}
+              class:list={[
+                "px-3 py-2 text-sm rounded-md transition-colors",
+                isActive
+                  ? "text-ink font-semibold"
+                  : "text-ink-light hover:text-ink hover:bg-ink/5",
+              ]}
+              aria-current={isActive ? "page" : undefined}
+            >
+              {link.label}
+            </a>
+          );
+        })}
+      </nav>
+
+      {/* Right Actions */}
+      <div class="hidden lg:flex items-center gap-3">
+        {/* Search (Pagefind placeholder) */}
+        <button
+          type="button"
+          class="p-2.5 text-ink-light hover:text-ink rounded-md transition-colors"
+          aria-label="サイト内検索"
+        >
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+        </button>
+
+        {/* CTA */}
+        <a
+          href="/partners"
+          class="inline-flex items-center px-4 py-2 text-sm font-medium text-paper bg-ink rounded-lg hover:bg-ink-light transition-colors"
+        >
+          協賛をお考えの方
+        </a>
+      </div>
+    </div>
+  </div>
+</header>

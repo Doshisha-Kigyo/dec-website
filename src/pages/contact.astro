@@ -1,0 +1,75 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/common/Breadcrumbs.astro";
+import ContactForm from "../components/islands/ContactForm";
+
+export const prerender = false;
+---
+
+<BaseLayout
+  title="お問い合わせ"
+  description="同志社起業部へのお問い合わせフォーム。入部に関するご質問、協賛のご相談、その他お問い合わせはこちらから。"
+>
+  {/* ─── Header ──────────────────────────────────────────────── */}
+  <section class="pt-24 pb-12">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <Breadcrumbs
+        items={[{ label: "ホーム", href: "/" }, { label: "お問い合わせ" }]}
+      />
+      <h1 class="mt-6 font-serif text-3xl sm:text-4xl font-bold text-ink">
+        お問い合わせ
+      </h1>
+      <p class="mt-4 text-lg text-ink-light max-w-2xl">
+        入部に関するご質問、協賛のご相談、その他お問い合わせはこちらからお願いします。
+      </p>
+    </div>
+  </section>
+
+  {/* ─── Contact Form ─────────────────────────────────────────── */}
+  <section class="py-16 bg-paper-warm">
+    <div class="mx-auto max-w-2xl px-4 sm:px-6 lg:px-8">
+      <div class="rounded-xl bg-paper p-6 sm:p-10 border border-ink/5">
+        <ContactForm client:visible />
+      </div>
+
+      {/* Turnstile script */}
+      <script
+        is:inline
+        src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+        async
+        defer
+      ></script>
+    </div>
+  </section>
+
+  {/* ─── Other Contact Info ───────────────────────────────────── */}
+  <section class="py-16">
+    <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+      <h2 class="font-serif text-xl font-bold text-ink text-center">
+        その他の連絡方法
+      </h2>
+      <div class="mt-8 grid grid-cols-1 sm:grid-cols-2 gap-6">
+        <div class="rounded-xl bg-paper-warm p-6 border border-ink/5 text-center">
+          <svg class="mx-auto w-8 h-8 text-ink-light" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M21.75 6.75v10.5a2.25 2.25 0 01-2.25 2.25h-15a2.25 2.25 0 01-2.25-2.25V6.75m19.5 0A2.25 2.25 0 0019.5 4.5h-15a2.25 2.25 0 00-2.25 2.25m19.5 0v.243a2.25 2.25 0 01-1.07 1.916l-7.5 4.615a2.25 2.25 0 01-2.36 0L3.32 8.91a2.25 2.25 0 01-1.07-1.916V6.75" />
+          </svg>
+          <h3 class="mt-4 text-sm font-semibold text-ink">メール</h3>
+          <p class="mt-2 text-sm text-ink-light">
+            SNSのDMでもお気軽にご連絡ください。
+          </p>
+        </div>
+        <div class="rounded-xl bg-paper-warm p-6 border border-ink/5 text-center">
+          <svg class="mx-auto w-8 h-8 text-ink-light" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
+          </svg>
+          <h3 class="mt-4 text-sm font-semibold text-ink">所在地</h3>
+          <p class="mt-2 text-sm text-ink-light">
+            同志社大学 今出川キャンパス<br />
+            京都府京都市上京区
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

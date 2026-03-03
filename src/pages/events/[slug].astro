@@ -1,0 +1,176 @@
+---
+import BaseLayout from "../../layouts/BaseLayout.astro";
+import Breadcrumbs from "../../components/common/Breadcrumbs.astro";
+import JsonLd from "../../components/common/JsonLd.astro";
+import SafeHTML from "../../components/common/SafeHTML.astro";
+import { eventSchema } from "../../lib/structured-data";
+import {
+  getAllPublicEventSlugs,
+  getEventBySlug,
+} from "../../lib/firestore";
+import {
+  formatDateWithDayJa,
+  formatTimeJa,
+  formatISODate,
+} from "../../lib/date";
+
+export async function getStaticPaths() {
+  const slugs = await getAllPublicEventSlugs();
+  return slugs.map((slug) => ({ params: { slug } }));
+}
+
+const { slug } = Astro.params;
+const event = await getEventBySlug(slug!);
+
+if (!event) {
+  return Astro.redirect("/404");
+}
+
+const eventDateIso = formatISODate(event.eventDate);
+const eventEndDateIso = event.eventEndDate
+  ? formatISODate(event.eventEndDate)
+  : undefined;
+
+const isPast = new Date(event.eventDate as unknown as string) < new Date();
+---
+
+<BaseLayout
+  title={event.title}
+  description={event.description}
+  image={event.coverImage || undefined}
+>
+  <JsonLd
+    data={eventSchema({
+      title: event.title,
+      description: event.description,
+      eventDate: eventDateIso,
+      eventEndDate: eventEndDateIso,
+      location: event.location,
+      locationUrl: event.locationUrl || undefined,
+      coverImage: event.coverImage || undefined,
+      slug: event.slug,
+    })}
+  />
+
+  <article class="pt-24 pb-20">
+    <div class="mx-auto max-w-3xl px-4 sm:px-6 lg:px-8">
+      {/* Breadcrumbs */}
+      <Breadcrumbs
+        items={[
+          { label: "ホーム", href: "/" },
+          { label: "イベント", href: "/events" },
+          { label: event.title },
+        ]}
+      />
+
+      {/* Event Header */}
+      <header class="mt-8">
+        <div class="flex items-center gap-2">
+          {isPast ? (
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold bg-ink/10 text-ink-light">
+              終了
+            </span>
+          ) : (
+            <span class="inline-flex items-center px-2.5 py-0.5 rounded text-xs font-bold bg-accent/10 text-accent-text">
+              開催予定
+            </span>
+          )}
+        </div>
+
+        <h1 class="mt-4 font-serif text-3xl sm:text-4xl font-bold text-ink leading-tight">
+          {event.title}
+        </h1>
+
+        {event.description && (
+          <p class="mt-4 text-lg text-ink-light">
+            {event.description}
+          </p>
+        )}
+      </header>
+
+      {/* Cover Image */}
+      {event.coverImage && (
+        <div class="mt-8 aspect-[16/9] overflow-hidden rounded-xl bg-paper-warm">
+          <img
+            src={event.coverImage}
+            alt={event.title}
+            class="w-full h-full object-cover"
+          />
+        </div>
+      )}
+
+      {/* Event Details */}
+      <div class="mt-8 rounded-xl bg-paper-warm p-6 border border-ink/5 space-y-4">
+        <div class="flex items-start gap-3">
+          <svg class="w-5 h-5 flex-shrink-0 text-ink-light mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+          </svg>
+          <div>
+            <dt class="text-sm font-medium text-ink">日時</dt>
+            <dd class="mt-0.5 text-sm text-ink-light">
+              <time datetime={eventDateIso}>
+                {formatDateWithDayJa(event.eventDate)}
+                {" "}
+                {formatTimeJa(event.eventDate)}
+              </time>
+              {event.eventEndDate && (
+                <>
+                  {" "}〜{" "}
+                  <time datetime={eventEndDateIso}>
+                    {formatTimeJa(event.eventEndDate)}
+                  </time>
+                </>
+              )}
+            </dd>
+          </div>
+        </div>
+
+        {event.location && (
+          <div class="flex items-start gap-3">
+            <svg class="w-5 h-5 flex-shrink-0 text-ink-light mt-0.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+            </svg>
+            <div>
+              <dt class="text-sm font-medium text-ink">場所</dt>
+              <dd class="mt-0.5 text-sm text-ink-light">
+                {event.locationUrl ? (
+                  <a
+                    href={event.locationUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="text-accent-text hover:text-accent underline underline-offset-2 transition-colors"
+                  >
+                    {event.location}
+                  </a>
+                ) : (
+                  event.location
+                )}
+              </dd>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Event Content */}
+      {event.content && (
+        <div class="mt-10">
+          <SafeHTML html={event.content} class="mx-auto" />
+        </div>
+      )}
+
+      {/* Footer */}
+      <footer class="mt-16 pt-8 border-t border-ink/10">
+        <a
+          href="/events"
+          class="inline-flex items-center gap-2 text-sm font-medium text-accent-text hover:text-accent transition-colors"
+        >
+          <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
+          </svg>
+          イベント一覧に戻る
+        </a>
+      </footer>
+    </div>
+  </article>
+</BaseLayout>

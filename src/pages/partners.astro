@@ -1,0 +1,180 @@
+---
+import BaseLayout from "../layouts/BaseLayout.astro";
+import Breadcrumbs from "../components/common/Breadcrumbs.astro";
+import { getActiveSponsors } from "../lib/firestore";
+import type { Sponsor, SponsorTier } from "../types/index";
+
+const sponsors = await getActiveSponsors();
+
+const tierOrder: SponsorTier[] = ["platinum", "gold", "silver", "bronze", "partner"];
+const tierLabels: Record<SponsorTier, string> = {
+  platinum: "Platinum",
+  gold: "Gold",
+  silver: "Silver",
+  bronze: "Bronze",
+  partner: "Partner",
+};
+const tierColors: Record<SponsorTier, string> = {
+  platinum: "text-ink",
+  gold: "text-gold-text",
+  silver: "text-ink-light",
+  bronze: "text-accent-text",
+  partner: "text-sage-text",
+};
+
+type SponsorGroup = { tier: SponsorTier; label: string; sponsors: Sponsor[] };
+const sponsorGroups: SponsorGroup[] = tierOrder
+  .map((tier) => ({
+    tier,
+    label: tierLabels[tier],
+    sponsors: sponsors.filter((s) => s.tier === tier),
+  }))
+  .filter((g) => g.sponsors.length > 0);
+
+const hasSponsors = sponsors.length > 0;
+---
+
+<BaseLayout
+  title="協賛・パートナー"
+  description="同志社起業部の協賛・パートナープログラム。ティア別の協賛プランと、協賛企業のご紹介。"
+>
+  {/* ─── Header ──────────────────────────────────────────────── */}
+  <section class="pt-24 pb-12">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <Breadcrumbs
+        items={[{ label: "ホーム", href: "/" }, { label: "協賛・パートナー" }]}
+      />
+      <h1 class="mt-6 font-serif text-3xl sm:text-4xl font-bold text-ink">
+        協賛・パートナー
+      </h1>
+      <p class="mt-4 text-lg text-ink-light max-w-2xl">
+        同志社起業部の活動を支援してくださる企業・団体のご紹介と、協賛プランのご案内です。
+      </p>
+    </div>
+  </section>
+
+  {/* ─── Sponsor Tiers / Current Sponsors ─────────────────────── */}
+  {hasSponsors ? (
+    sponsorGroups.map((group) => (
+      <section class="py-16 even:bg-paper-warm">
+        <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <h2 class:list={[
+            "font-serif text-xl sm:text-2xl font-bold text-center",
+            tierColors[group.tier],
+          ]}>
+            {group.label}
+          </h2>
+          <div class:list={[
+            "mt-10 grid gap-8 items-center justify-items-center",
+            group.tier === "platinum" || group.tier === "gold"
+              ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+              : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4",
+          ]}>
+            {group.sponsors.map((sponsor) => (
+              <div class="w-full max-w-xs">
+                <a
+                  href={sponsor.websiteUrl || "#"}
+                  target={sponsor.websiteUrl ? "_blank" : undefined}
+                  rel={sponsor.websiteUrl ? "noopener noreferrer" : undefined}
+                  class="block rounded-xl bg-paper p-6 border border-ink/5 hover:border-ink/10 transition-colors text-center"
+                  data-testid="sponsor-card"
+                >
+                  {sponsor.logoUrl ? (
+                    <img
+                      src={sponsor.logoUrl}
+                      alt={`${sponsor.name}のロゴ`}
+                      class:list={[
+                        "mx-auto w-auto object-contain",
+                        group.tier === "platinum" || group.tier === "gold"
+                          ? "h-16 sm:h-20"
+                          : "h-10 sm:h-14",
+                      ]}
+                      loading="lazy"
+                    />
+                  ) : (
+                    <div class:list={[
+                      "mx-auto flex items-center justify-center bg-paper-warm rounded-lg",
+                      group.tier === "platinum" || group.tier === "gold"
+                        ? "h-20 w-40"
+                        : "h-14 w-32",
+                    ]}>
+                      <span class="text-sm font-medium text-ink-light">{sponsor.name}</span>
+                    </div>
+                  )}
+                  <p class="mt-3 text-sm font-medium text-ink">{sponsor.name}</p>
+                  {sponsor.description && (
+                    <p class="mt-1 text-xs text-ink-light line-clamp-2">{sponsor.description}</p>
+                  )}
+                </a>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+    ))
+  ) : (
+    <section class="py-24 bg-paper-warm">
+      <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+        <div class="rounded-xl border border-ink/5 bg-paper py-16 text-center">
+          <svg class="mx-auto w-12 h-12 text-ink/10" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+          </svg>
+          <p class="mt-4 text-ink-light">協賛企業情報は準備中です。</p>
+        </div>
+      </div>
+    </section>
+  )}
+
+  {/* ─── Sponsorship Plans ───────────────────────────────────── */}
+  <section class="py-20 bg-paper-warm">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+      <div class="text-center">
+        <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">
+          協賛プラン
+        </h2>
+        <p class="mt-4 text-ink-light max-w-xl mx-auto">
+          企業・団体様の規模やご要望に合わせた協賛プランをご用意しています。
+        </p>
+      </div>
+
+      <div class="mt-12 grid grid-cols-1 sm:grid-cols-3 gap-8 max-w-4xl mx-auto">
+        <div class="rounded-xl bg-paper p-8 text-center border border-ink/5">
+          <h3 class="font-serif text-xl font-bold text-gold-text">Gold</h3>
+          <p class="mt-4 text-sm text-ink-light leading-relaxed">
+            ロゴ掲載（大）、イベント冠スポンサー、メンバーとの交流機会、活動報告書への掲載
+          </p>
+        </div>
+        <div class="rounded-xl bg-paper p-8 text-center border border-ink/5">
+          <h3 class="font-serif text-xl font-bold text-ink-light">Silver</h3>
+          <p class="mt-4 text-sm text-ink-light leading-relaxed">
+            ロゴ掲載（中）、イベントへの参加権、活動報告書への掲載
+          </p>
+        </div>
+        <div class="rounded-xl bg-paper p-8 text-center border border-ink/5">
+          <h3 class="font-serif text-xl font-bold text-accent-text">Bronze</h3>
+          <p class="mt-4 text-sm text-ink-light leading-relaxed">
+            ロゴ掲載（小）、活動報告書への掲載
+          </p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  {/* ─── CTA ─────────────────────────────────────────────────── */}
+  <section class="py-20">
+    <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 text-center">
+      <h2 class="font-serif text-2xl sm:text-3xl font-bold text-ink">
+        協賛をお考えの方へ
+      </h2>
+      <p class="mt-4 text-ink-light max-w-xl mx-auto">
+        学生の起業を支援する活動にご関心をお持ちの企業・団体様、ぜひお気軽にお問い合わせください。
+      </p>
+      <a
+        href="/contact"
+        class="mt-8 inline-flex items-center px-8 py-3 text-base font-medium text-paper bg-ink rounded-lg hover:bg-ink-light transition-colors"
+      >
+        お問い合わせ
+      </a>
+    </div>
+  </section>
+</BaseLayout>

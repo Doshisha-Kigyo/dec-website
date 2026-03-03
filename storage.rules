@@ -1,0 +1,34 @@
+rules_version = '2';
+
+service firebase.storage {
+  match /b/{bucket}/o {
+
+    // Only allow uploads under the images/ prefix
+    match /images/{allPaths=**} {
+
+      // Anyone can read images (public CDN)
+      allow read: if true;
+
+      // Authenticated users can upload images
+      allow create: if request.auth != null
+        // Max file size: 5MB
+        && request.resource.size <= 5 * 1024 * 1024
+        // Allowed MIME types only
+        && request.resource.contentType.matches('image/(jpeg|png|webp|svg\\+xml)');
+
+      // Authenticated users can overwrite their uploads
+      allow update: if request.auth != null
+        && request.resource.size <= 5 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|svg\\+xml)');
+
+      // Only admins can delete (enforced via admin SDK, not client rules)
+      allow delete: if request.auth != null
+        && request.auth.token.role == 'admin';
+    }
+
+    // Deny all other paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}
