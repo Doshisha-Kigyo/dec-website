@@ -36,8 +36,8 @@
     "tailwindcss": "^4.2.1"
   },
   "devDependencies": {
-    "@astrojs/check": "^0.9.6",
-    "pagefind": "^1.4.0",
+    "@astrojs/check": "^0.9.8",
+    "pagefind": "^1.5.2",
     "typescript": "^5.9.3"
   },
   "overrides": {
