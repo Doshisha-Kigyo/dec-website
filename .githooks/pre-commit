@@ -1,0 +1,145 @@
+#!/usr/bin/env bash
+#==============================================================================
+# Universal Pre-Commit Hook
+#
+# Purpose: Fast checks before every commit
+# Target: <5 seconds execution time
+# Scope: Layer A (language-agnostic) + basic formatting
+#
+# Part of: Universal Quality Automation System
+#==============================================================================
+set -euo pipefail
+
+readonly HOOK_NAME="pre-commit"
+readonly LOG_PREFIX="[${HOOK_NAME}]"
+
+# Log functions
+log_step()  { echo "${LOG_PREFIX} → $*"; }
+log_ok()    { echo "${LOG_PREFIX} ✅ $*"; }
+log_warn()  { echo "${LOG_PREFIX} ⚠️  $*"; }
+log_error() { echo "${LOG_PREFIX} ❌ $*"; }
+
+# Get staged files
+get_staged_files() {
+  git diff --cached --name-only --diff-filter=ACMR
+}
+
+# Filter files by extension
+filter_by_ext() {
+  local ext="$1"
+  grep -E "\.${ext}$" 2>/dev/null || true
+}
+
+echo "🔒 Pre-commit checks starting..."
+
+#------------------------------------------------------------------------------
+# Layer A: Language-agnostic checks (always run)
+#------------------------------------------------------------------------------
+
+# A1: Secret detection (secretlint)
+if command -v npx &>/dev/null; then
+  log_step "secretlint (secret detection)"
+  staged_files=$(get_staged_files)
+  if [[ -n "$staged_files" ]]; then
+    # Check if secretlint rules are available
+    secretlint_output=$(echo "$staged_files" | xargs npx secretlint --secretlintignore .gitignore 2>&1) || true
+    secretlint_exit=$?
+
+    # Check for rule module not found errors (Fail-Safe: skip with warning)
+    if echo "$secretlint_output" | grep -q "is not found\|Failed to load"; then
+      log_warn "secretlint rules not installed (skipping)"
+      log_warn "To enable: npm install -D secretlint @secretlint/secretlint-rule-preset-recommend"
+    elif [[ $secretlint_exit -ne 0 ]]; then
+      # Real secret detection error
+      log_error "Secrets detected in staged files!"
+      echo "$secretlint_output"
+      log_error "Remove secrets and try again."
+      exit 1
+    fi
+  fi
+fi
+
+#------------------------------------------------------------------------------
+# A2: .env.example auto-sync (Node.js projects)
+#------------------------------------------------------------------------------
+if [[ -f ".env.local" ]] && [[ -f ".env.example" ]]; then
+  log_step ".env.example sync check"
+  MISSING_COUNT=0
+  MISSING_VARS=""
+
+  while IFS= read -r var; do
+    if [[ -n "$var" ]] && ! grep -q "^${var}=" .env.example 2>/dev/null; then
+      MISSING_COUNT=$((MISSING_COUNT + 1))
+      MISSING_VARS="${MISSING_VARS}${var}="$'\n'
+    fi
+  done < <(grep -oE '^[A-Za-z_][A-Za-z0-9_]*=' .env.local 2>/dev/null | sed 's/=$//' | sort -u)
+
+  if [[ "$MISSING_COUNT" -gt 0 ]]; then
+    # 不足変数を自動追加（変数名のみ、値は空）
+    echo -n "$MISSING_VARS" >> .env.example
+    # ソートして整理
+    sort -o .env.example .env.example
+    # ステージングに追加
+    git add .env.example
+    log_ok "Auto-synced ${MISSING_COUNT} variable(s) to .env.example"
+  fi
+fi
+
+#------------------------------------------------------------------------------
+# Layer B: Polyglot format checks (run for all present manifests)
+#------------------------------------------------------------------------------
+
+# B1: Node.js (lint-staged)
+if [[ -f "package.json" ]] && command -v npx &>/dev/null; then
+  if [[ -f ".lintstagedrc.json" ]] || [[ -f "lint-staged.config.js" ]] || [[ -f "lint-staged.config.mjs" ]] || grep -q '"lint-staged"' package.json 2>/dev/null; then
+    log_step "lint-staged (Node.js)"
+    npx lint-staged || exit 1
+  fi
+fi
+
+# B2: Go (gofmt)
+if [[ -f "go.mod" ]]; then
+  staged_go=$(get_staged_files | filter_by_ext "go")
+  if [[ -n "$staged_go" ]] && command -v gofmt &>/dev/null; then
+    log_step "gofmt (Go)"
+    # Format check only (don't auto-fix)
+    unformatted=$(echo "$staged_go" | xargs gofmt -l 2>/dev/null || true)
+    if [[ -n "$unformatted" ]]; then
+      log_warn "Unformatted Go files:"
+      echo "$unformatted"
+      log_warn "Run: gofmt -w <files>"
+    fi
+  fi
+fi
+
+# B3: Python (ruff)
+if [[ -f "pyproject.toml" ]] || [[ -f "requirements.txt" ]] || [[ -f "setup.py" ]]; then
+  staged_py=$(get_staged_files | filter_by_ext "py")
+  if [[ -n "$staged_py" ]] && command -v ruff &>/dev/null; then
+    log_step "ruff format (Python)"
+    # Format check only
+    if ! echo "$staged_py" | xargs ruff format --check 2>/dev/null; then
+      log_warn "Unformatted Python files. Run: ruff format <files>"
+    fi
+  fi
+fi
+
+# B4: Rust (cargo fmt)
+if [[ -f "Cargo.toml" ]] && command -v cargo &>/dev/null; then
+  log_step "cargo fmt (Rust)"
+  if ! cargo fmt --check 2>/dev/null; then
+    log_warn "Unformatted Rust files. Run: cargo fmt"
+  fi
+fi
+
+#------------------------------------------------------------------------------
+# Additional security: Enforce .env file permissions
+#------------------------------------------------------------------------------
+for envfile in .env .env.local .env.development .env.production .env.staging .env.test; do
+  if [[ -f "$envfile" ]]; then
+    chmod 600 "$envfile" 2>/dev/null || true
+  fi
+done
+
+log_ok "Pre-commit passed"
+exit 0

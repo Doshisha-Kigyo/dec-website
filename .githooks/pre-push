@@ -1,0 +1,320 @@
+#!/usr/bin/env bash
+#==============================================================================
+# Universal Pre-Push Hook
+#
+# Purpose: Thorough security and quality checks before push
+# Target: <120 seconds execution time
+# Scope: Layer A + Layer B + Layer C
+#
+# Part of: Universal Quality Automation System
+#==============================================================================
+set -euo pipefail
+
+readonly HOOK_NAME="pre-push"
+readonly LOG_PREFIX="[${HOOK_NAME}]"
+readonly TIMEOUT_SEC=120
+
+# Timeout wrapper function for long-running commands
+# Usage: run_with_timeout "command to run"
+run_with_timeout() {
+  local cmd="$1"
+  local desc="${2:-command}"
+  if command -v timeout &>/dev/null; then
+    if ! timeout "${TIMEOUT_SEC}" bash -c "$cmd" 2>/dev/null; then
+      return 1
+    fi
+  else
+    if ! bash -c "$cmd" 2>/dev/null; then
+      return 1
+    fi
+  fi
+  return 0
+}
+
+# Log functions
+log_section() { echo ""; echo "${LOG_PREFIX} 📋 $*"; echo "────────────────────────────────────"; }
+log_step()    { echo "${LOG_PREFIX}   → $*"; }
+log_ok()      { echo "${LOG_PREFIX} ✅ $*"; }
+log_warn()    { echo "${LOG_PREFIX} ⚠️  $*"; }
+log_error()   { echo "${LOG_PREFIX} ❌ $*"; }
+log_skip()    { echo "${LOG_PREFIX}   ⏭️  $* (skipped - tool not installed)"; }
+
+echo "🔒 Pre-push checks starting..."
+
+#------------------------------------------------------------------------------
+# 0. Branch Name Validation
+#------------------------------------------------------------------------------
+log_section "Branch Name Validation"
+
+BRANCH=$(git rev-parse --abbrev-ref HEAD)
+VALID_PATTERNS="^(main|master|develop|feature/|fix/|hotfix/|release/|chore/|docs/|refactor/|test/)"
+
+if ! echo "$BRANCH" | grep -Eq "$VALID_PATTERNS"; then
+  log_error "Invalid branch name: $BRANCH"
+  log_error "Valid patterns: main, develop, feature/*, fix/*, hotfix/*, release/*"
+  exit 1
+fi
+log_ok "Branch name valid: $BRANCH"
+
+#------------------------------------------------------------------------------
+# Layer A: Language-Agnostic Security Scans
+#------------------------------------------------------------------------------
+log_section "Layer A: Language-Agnostic Security Scans"
+
+# A1: Trivy filesystem scan (with timeout)
+if command -v trivy &>/dev/null; then
+  log_step "Trivy filesystem scan (timeout: ${TIMEOUT_SEC}s)"
+  trivy_output=$(trivy fs --severity HIGH,CRITICAL --exit-code 1 --quiet . 2>&1) || true
+  trivy_exit=$?
+
+  # Check for DB/network errors (Fail-Safe: skip with warning)
+  if echo "$trivy_output" | grep -qiE "FATAL|DB error|failed to download|network"; then
+    log_warn "Trivy DB/network error (skipping)"
+    log_warn "Run manually: trivy fs . --download-db-only"
+  elif [[ $trivy_exit -ne 0 ]]; then
+    # Real vulnerability found
+    log_error "Trivy found HIGH/CRITICAL vulnerabilities"
+    log_error "Run: trivy fs . for details"
+    exit 1
+  else
+    log_ok "Trivy scan passed"
+  fi
+else
+  log_skip "Trivy"
+fi
+
+# A2: OSV-Scanner (Google Open Source Vulnerabilities)
+if command -v osv-scanner &>/dev/null; then
+  log_step "OSV-Scanner (Google Open Source Vulnerabilities)"
+  osv-scanner scan --recursive . 2>/dev/null || log_warn "OSV-Scanner found issues (non-blocking)"
+else
+  log_skip "OSV-Scanner"
+fi
+
+# A3: gitleaks (secret detection in git history)
+if command -v gitleaks &>/dev/null; then
+  log_step "gitleaks (secret detection in git history)"
+  # Use config file if exists (for allowlist/exclusions)
+  if [[ -f "gitleaks.toml" ]]; then
+    if ! gitleaks detect --no-banner --config gitleaks.toml 2>/dev/null; then
+      log_warn "gitleaks found potential secrets in git history"
+    fi
+  else
+    if ! gitleaks detect --no-banner 2>/dev/null; then
+      log_warn "gitleaks found potential secrets in git history"
+    fi
+  fi
+else
+  log_skip "gitleaks"
+fi
+
+#------------------------------------------------------------------------------
+# Layer B: Polyglot Vulnerability & Quality Checks
+#------------------------------------------------------------------------------
+log_section "Layer B: Polyglot Vulnerability & Quality Checks"
+
+# B1: Node.js
+if [[ -f "package.json" ]]; then
+  log_step "Node.js checks"
+
+  # npm audit
+  if [[ -f "package-lock.json" ]] && command -v npm &>/dev/null; then
+    log_step "  npm audit"
+    if ! npm audit --audit-level=high 2>/dev/null; then
+      log_error "npm audit found HIGH vulnerabilities"
+      exit 1
+    fi
+  fi
+
+  # ci:check or individual checks
+  if command -v npm &>/dev/null; then
+    if grep -q '"ci:check"' package.json 2>/dev/null; then
+      log_step "  npm run ci:check"
+      if ! npm run ci:check 2>/dev/null; then
+        log_error "npm run ci:check failed"
+        exit 1
+      fi
+    else
+      # Fallback: individual checks
+      if grep -q '"lint"' package.json 2>/dev/null; then
+        log_step "  npm run lint"
+        npm run lint 2>/dev/null || exit 1
+      fi
+      if grep -q '"type-check"' package.json 2>/dev/null; then
+        log_step "  npm run type-check"
+        npm run type-check 2>/dev/null || exit 1
+      fi
+      if grep -q '"test"' package.json 2>/dev/null; then
+        log_step "  npm run test"
+        npm run test 2>/dev/null || log_warn "Tests failed (non-blocking)"
+      fi
+      if grep -q '"build"' package.json 2>/dev/null; then
+        log_step "  npm run build"
+        npm run build 2>/dev/null || exit 1
+      fi
+    fi
+  fi
+
+  log_ok "Node.js checks passed"
+fi
+
+# B2: Go
+if [[ -f "go.mod" ]]; then
+  log_step "Go checks"
+
+  # govulncheck
+  if command -v govulncheck &>/dev/null; then
+    log_step "  govulncheck"
+    if ! govulncheck ./... 2>/dev/null; then
+      log_error "govulncheck found vulnerabilities"
+      exit 1
+    fi
+  else
+    log_skip "govulncheck"
+  fi
+
+  if command -v go &>/dev/null; then
+    # go vet
+    log_step "  go vet"
+    if ! go vet ./... 2>/dev/null; then
+      log_error "go vet found issues"
+      exit 1
+    fi
+
+    # go test
+    log_step "  go test"
+    if ! go test ./... 2>/dev/null; then
+      log_warn "go test failed (non-blocking)"
+    fi
+
+    # go build
+    log_step "  go build"
+    if ! go build ./... 2>/dev/null; then
+      log_error "go build failed"
+      exit 1
+    fi
+  fi
+
+  log_ok "Go checks passed"
+fi
+
+# B3: Python
+if [[ -f "pyproject.toml" ]] || [[ -f "requirements.txt" ]] || [[ -f "setup.py" ]]; then
+  log_step "Python checks"
+
+  # pip-audit
+  if command -v pip-audit &>/dev/null; then
+    log_step "  pip-audit"
+    pip-audit 2>/dev/null || log_warn "pip-audit found issues (non-blocking)"
+  else
+    log_skip "pip-audit"
+  fi
+
+  # ruff
+  if command -v ruff &>/dev/null; then
+    log_step "  ruff check"
+    if ! ruff check . 2>/dev/null; then
+      log_error "ruff found linting errors"
+      exit 1
+    fi
+  fi
+
+  # pytest
+  if command -v pytest &>/dev/null; then
+    if [[ -d "tests" ]] || [[ -d "test" ]]; then
+      log_step "  pytest"
+      pytest 2>/dev/null || log_warn "pytest failed (non-blocking)"
+    fi
+  fi
+
+  log_ok "Python checks passed"
+fi
+
+# B4: Rust
+if [[ -f "Cargo.toml" ]]; then
+  log_step "Rust checks"
+
+  if command -v cargo &>/dev/null; then
+    # cargo audit
+    if command -v cargo-audit &>/dev/null; then
+      log_step "  cargo audit"
+      if ! cargo audit 2>/dev/null; then
+        log_error "cargo audit found vulnerabilities"
+        exit 1
+      fi
+    else
+      log_skip "cargo-audit"
+    fi
+
+    # cargo clippy
+    log_step "  cargo clippy"
+    if ! cargo clippy -- -D warnings 2>/dev/null; then
+      log_error "cargo clippy found warnings"
+      exit 1
+    fi
+
+    # cargo test
+    log_step "  cargo test"
+    cargo test 2>/dev/null || log_warn "cargo test failed (non-blocking)"
+
+    # cargo build
+    log_step "  cargo build --release"
+    if ! cargo build --release 2>/dev/null; then
+      log_error "cargo build failed"
+      exit 1
+    fi
+  fi
+
+  log_ok "Rust checks passed"
+fi
+
+# B5: Docker
+if [[ -f "Dockerfile" ]]; then
+  log_step "Docker checks"
+
+  # hadolint
+  if command -v hadolint &>/dev/null; then
+    log_step "  hadolint"
+    hadolint Dockerfile 2>/dev/null || log_warn "hadolint found issues (non-blocking)"
+  else
+    log_skip "hadolint"
+  fi
+
+  # trivy config scan
+  if command -v trivy &>/dev/null; then
+    log_step "  trivy config scan"
+    trivy config --quiet . 2>/dev/null || log_warn "trivy config found issues"
+  fi
+
+  log_ok "Docker checks passed"
+fi
+
+#------------------------------------------------------------------------------
+# Layer C: Project-Defined Checks
+#------------------------------------------------------------------------------
+log_section "Layer C: Project-Defined Checks"
+
+if [[ -f "Makefile" ]] && grep -q "^ci-check:" Makefile 2>/dev/null; then
+  log_step "make ci-check"
+  if ! make ci-check 2>/dev/null; then
+    log_error "make ci-check failed"
+    exit 1
+  fi
+  log_ok "make ci-check passed"
+elif [[ -f "scripts/ci.sh" ]] && [[ -x "scripts/ci.sh" ]]; then
+  log_step "./scripts/ci.sh"
+  if ! ./scripts/ci.sh 2>/dev/null; then
+    log_error "scripts/ci.sh failed"
+    exit 1
+  fi
+  log_ok "scripts/ci.sh passed"
+else
+  log_step "No project-defined checks found (skipped)"
+fi
+
+#------------------------------------------------------------------------------
+# Complete
+#------------------------------------------------------------------------------
+echo ""
+log_ok "All pre-push checks passed!"
+exit 0

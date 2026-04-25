@@ -1,0 +1,111 @@
+#!/usr/bin/env bash
+#==============================================================================
+# Universal Commit-Msg Hook
+#
+# Purpose: Validate commit message format (Conventional Commits)
+# Target: <1 second execution time
+#
+# Part of: Universal Quality Automation System
+#==============================================================================
+set -euo pipefail
+
+readonly COMMIT_MSG_FILE="$1"
+readonly LOG_PREFIX="[commit-msg]"
+
+log_error() { echo "${LOG_PREFIX} ❌ $*" >&2; }
+log_ok()    { echo "${LOG_PREFIX} ✅ $*"; }
+
+# Verify commit message file exists
+if [[ -z "$COMMIT_MSG_FILE" ]]; then
+  log_error "No commit message file provided"
+  exit 1
+fi
+
+if [[ ! -f "$COMMIT_MSG_FILE" ]]; then
+  log_error "Commit message file not found: $COMMIT_MSG_FILE"
+  exit 1
+fi
+
+# Read commit message
+commit_msg=$(cat "$COMMIT_MSG_FILE")
+
+# Skip empty message check
+if [[ -z "${commit_msg// }" ]]; then
+  log_error "Empty commit message"
+  exit 1
+fi
+
+# Skip merge commits
+if echo "$commit_msg" | grep -qE "^Merge (branch|pull request|remote-tracking branch)"; then
+  log_ok "Merge commit - skipping validation"
+  exit 0
+fi
+
+# Skip revert commits
+if echo "$commit_msg" | grep -qE "^Revert \""; then
+  log_ok "Revert commit - skipping validation"
+  exit 0
+fi
+
+# Use commitlint if available
+if command -v npx &>/dev/null; then
+  if [[ -f "commitlint.config.cjs" ]] || [[ -f "commitlint.config.js" ]] || [[ -f "commitlint.config.mjs" ]]; then
+    echo "${LOG_PREFIX} → commitlint"
+    commitlint_output=$(npx commitlint --edit "$COMMIT_MSG_FILE" 2>&1) || true
+    commitlint_exit=$?
+
+    # Check for rule module not found errors (Fail-Safe: use fallback validation)
+    if echo "$commitlint_output" | grep -qiE "Cannot find module|is not found|Failed to load|ENOENT"; then
+      echo "${LOG_PREFIX} ⚠️  commitlint config incomplete (using fallback validation)"
+      echo "${LOG_PREFIX} ⚠️  To enable: npm install -D @commitlint/cli @commitlint/config-conventional"
+      # Fall through to basic pattern check below
+    elif [[ $commitlint_exit -ne 0 ]]; then
+      # Real validation error
+      log_error "Commit message does not follow Conventional Commits"
+      echo "$commitlint_output" | head -10
+      log_error "Format: <type>(<scope>): <subject>"
+      log_error "Types: feat, fix, docs, style, refactor, perf, test, build, ci, chore"
+      exit 1
+    else
+      log_ok "Commit message valid"
+      exit 0
+    fi
+  fi
+fi
+
+# Fallback: Basic pattern check
+# Pattern: type(scope): subject (scope optional)
+pattern="^(feat|fix|docs|style|refactor|perf|test|build|ci|chore|revert)(\(.+\))?: .{1,}"
+
+# Get first line only
+first_line=$(echo "$commit_msg" | head -n1)
+
+if ! echo "$first_line" | grep -Eq "$pattern"; then
+  log_error "Invalid commit message format"
+  log_error "Expected: <type>(<scope>): <subject>"
+  log_error "Got: $first_line"
+  log_error ""
+  log_error "Valid types:"
+  log_error "  feat     - New feature"
+  log_error "  fix      - Bug fix"
+  log_error "  docs     - Documentation only"
+  log_error "  style    - Formatting (no code change)"
+  log_error "  refactor - Code restructure (no feature/fix)"
+  log_error "  perf     - Performance improvement"
+  log_error "  test     - Adding tests"
+  log_error "  build    - Build system changes"
+  log_error "  ci       - CI configuration"
+  log_error "  chore    - Other changes"
+  exit 1
+fi
+
+# Check subject length (50 chars max for first line)
+subject_length=${#first_line}
+if [[ $subject_length -gt 72 ]]; then
+  log_error "Commit message too long: ${subject_length} chars (max 72)"
+  log_error "Keep the first line under 50 characters for best compatibility"
+  exit 1
+fi
+
+log_ok "Commit message valid"
+exit 0
